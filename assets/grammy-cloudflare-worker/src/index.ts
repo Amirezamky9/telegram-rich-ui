@@ -1,4 +1,5 @@
 import { Bot, webhookCallback } from "grammy";
+import type { BotFullInfo } from "grammy/types";
 
 interface Env {
   BOT_TOKEN: string;
@@ -39,7 +40,10 @@ function makeHomeCard(name: string, miniAppUrl?: string) {
 }
 
 function createBot(env: Env): Bot {
-  const botInfo = JSON.parse(env.BOT_INFO);
+  // Bot API 10.5: getMe returns BotFullInfo (not User). Regenerate BOT_INFO
+  // from a fresh getMe so active_usernames/has_topic_sidebar are present;
+  // command matching against secondary usernames needs active_usernames.
+  const botInfo = JSON.parse(env.BOT_INFO) as BotFullInfo;
   const bot = new Bot(env.BOT_TOKEN, { botInfo });
 
   bot.command("start", async (ctx) => {
@@ -67,12 +71,24 @@ function createBot(env: Env): Bot {
   });
 
   bot.callbackQuery("demo:refresh", async (ctx) => {
+    // Edit in place: same message, never delete-and-resend. With
+    // callback_query_mode="inline" (Bot API 10.5) the callback carries
+    // inline_message_id instead of message; route both forms.
     await ctx.answerCallbackQuery({ text: "Refreshed" });
-    const chatId = ctx.chat?.id;
-    if (chatId === undefined) return;
-    await ctx.api.sendRichMessage(chatId, {
-      html: "<p>Callback handled successfully.</p>",
-    });
+    const rich = { html: "<p><b>Refreshed.</b> Same message, edited in place.</p>" };
+    const inlineId = ctx.callbackQuery.inline_message_id;
+    if (inlineId) {
+      await ctx.api.editMessageTextInline(inlineId, rich);
+    } else if (ctx.chat && ctx.callbackQuery.message) {
+      await ctx.api.editMessageText(ctx.chat.id, ctx.callbackQuery.message.message_id, rich);
+    }
+  });
+
+  // HTML widgets (Bot API 10.4): answer within 15 seconds. Requires
+  // widget_query/shared_widget_query in allowed_updates (see recipes).
+  bot.on("widget_query", async (ctx) => {
+    if (!ctx.widgetQuery) return;
+    await ctx.api.answerWidgetQuery(ctx.widgetQuery.id, { data: "ok" });
   });
 
   bot.callbackQuery("demo:help", async (ctx) => {
@@ -96,6 +112,8 @@ export default {
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405 });
     }
+    // When calling setWebhook, include "widget_query", "shared_widget_query"
+    // (and "stopped_message_generation" if handled) in allowed_updates.
     const bot = createBot(env);
     return webhookCallback(bot, "cloudflare-mod", {
       secretToken: env.WEBHOOK_SECRET,

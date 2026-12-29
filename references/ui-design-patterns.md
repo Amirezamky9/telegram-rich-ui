@@ -99,6 +99,8 @@ Use slideshow when viewing items sequentially makes sense; use collage when simu
 
 Treat a bot message used as a card/menu/screen as a stable UI surface. Store its `message_id` and update that surface in place whenever Telegram exposes a supported edit method.
 
+This is a hard rule: a button press with no user text edits the same message, preserving the same `message_id`. It never produces a new message. New messages are only for replies to user text/commands, notifications, and file delivery. If the callback carries `inline_message_id` instead of `message` (Bot API 10.5 `callback_query_mode`), edit through that identifier. "Message is not modified" is success.
+
 Recommended routing:
 
 ```text
@@ -113,6 +115,22 @@ This keeps navigation visually stable, avoids chat clutter/flicker, and prevents
 Delete-and-resend is appropriate only when the target message is no longer editable, Telegram does not document the required type transition, or product semantics intentionally require a new history item. If replacement is necessary, update stored message identifiers and callback/session state as one logical transaction.
 
 Do not infer unsupported reverse conversions. In particular, the current Bot API explicitly documents text/rich-to-media through `editMessageMedia`; it does not document a general conventional-media-to-text-only conversion through `editMessageText`.
+
+## UI surface decision matrix
+
+Choose the smallest surface that fits; do not reach for a Mini App when a
+rich message carries the content, and do not cram a form into a widget.
+
+| Surface | Use when | Hard limits to respect |
+| --- | --- | --- |
+| Rich message | Structured content, tables, buttons, media in chat | 32768 chars, 500 blocks, edit in place on button press |
+| HTML widget | Small always-visible interactive card in the bubble | Production: private chat only, protected, 32 KB code / 4 KB compressed, 1024-byte state, no network, no keyboard |
+| Mini App | Forms, catalogs, carts, admin panels, many screens | WebView on demand, initData validation, origin protection, server-side authorization per action |
+| Ephemeral message | Per-user detail inside a shared chat | Callback replies need no `receiver_user_id`; not for channel direct-messages chats; delivery not guaranteed |
+
+State changes follow the same rule on every surface: edit the existing
+surface in place (message, widget data/caption, Mini App view) instead of
+sending a new one, and make repeated taps idempotent.
 
 ## Details and progressive disclosure
 

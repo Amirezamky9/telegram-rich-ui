@@ -1,4 +1,4 @@
-# aiogram 3.31+ Python recipes
+# aiogram 3.34+ Python recipes
 
 ## Table of contents
 
@@ -11,6 +11,9 @@
 - [Stream a rich draft](#stream-a-rich-draft)
 - [Handle stop generation](#handle-stop-generation)
 - [Ephemeral rich message](#ephemeral-rich-message)
+- [Bot settings and BotFullInfo (Bot API 10.5)](#bot-settings-and-botfullinfo-bot-api-105)
+- [Callback edit routing](#callback-edit-routing)
+- [HTML widgets](#html-widgets)
 - [Safe HTML composition](#safe-html-composition)
 - [Rate-limit handling](#rate-limit-handling)
 - [Fallback policy](#fallback-policy)
@@ -18,27 +21,27 @@
 
 ## Supported baseline
 
-This repository was reviewed against **aiogram 3.31.0**.
+This repository was reviewed against **aiogram 3.34.0** (Bot API 10.5) on **Python 3.11+**; aiogram 3.32 dropped Python 3.10.
 
-aiogram 3.31.0 natively includes:
+aiogram 3.34.0 natively includes:
 
-- `SendRichMessage`
-- `SendRichMessageDraft`
-- `InputRichMessage`
-- generated rich block/input types
+- `SendRichMessage`, `SendRichMessageDraft`, `InputRichMessage`
+- generated rich block/input types, including `InputRichBlockExpandableBlockQuotation` with `blocks` (Bot API 10.5 replaced its `text` field; `text` is deprecated in aiogram)
 - `MessageGenerationStopped`
-- current Bot API 10.3 parameters
+- `SetMySettings` (`Bot.set_my_settings`), `BotFullInfo` as the `getMe` return type
+- widget methods `SendWidget`, `SendSharedWidget`, `AnswerWidgetQuery`, `EditMessageWidgetData`, `EditSharedWidgetData` and observers `router.widget_query` / `router.shared_widget_query`
+- ephemeral parameters with optional `receiver_user_id` (Bot API 10.4)
 
 Do not define a custom `TelegramMethod` for these methods on this baseline.
 
-Avoid pinning aiogram 3.29.0. The aiogram changelog records a severe exponential slowdown for nested rich-block validation in that release; it was fixed in 3.29.1.
+Do not pin below 3.33.0: 3.33.0 is a security release (bot token no longer leaks in `TelegramNetworkError` / download errors, callback-data separator hardening, filter fixes; minimum pydantic 2.8.0). The old 3.31.0 pin is unsafe to keep. Note behavior changes on upgrade: root filters registered with `dp.update.filter(...)` are now actually enforced, and async-callable filters must be declared with `async def`.
 
 ## Install
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install "aiogram==3.31.0"
+pip install "aiogram==3.34.0"  # Python >= 3.11
 ```
 
 For a maintained application, update the pin deliberately after reviewing aiogram's changelog and Telegram Bot API changes.
@@ -95,7 +98,7 @@ rich = InputRichMessage(
 )
 ```
 
-Because generated `RichText` typing can evolve, let your IDE/type checker guide the exact cell `text` representation in the installed aiogram release. The Telegram table container field is `cells`, never `rows`.
+Expandable block quotations use `InputRichBlockExpandableBlockQuotation(type="expandable_blockquote", blocks=[...], credit=...)` — arbitrary nested blocks, no `text` field (Bot API 10.5). Because generated `RichText` typing can evolve, let your IDE/type checker guide the exact cell `text` representation in the installed aiogram release. The Telegram table container field is `cells`, never `rows`.
 
 ## Edit rich content
 
@@ -198,22 +201,69 @@ Cancellation must be idempotent.
 
 ## Ephemeral rich message
 
-Use aiogram's generated `EphemeralMessageParameters`:
+Use aiogram's generated `EphemeralMessageParameters`. Since Bot API 10.4, `receiver_user_id` is optional: an ephemeral reply to a callback query needs only `callback_query_id`, works in any chat except channel direct-messages chats, and the method's `chat_id` is ignored when `receiver_user_id` is omitted. aiogram `Bot.*` methods keep `chat_id` positional, so pass `None` explicitly:
 
 ```python
 from aiogram.types import EphemeralMessageParameters, InputRichMessage
 
+# Ephemeral reply to a button press: visible only to the presser.
 await bot.send_rich_message(
-    chat_id=group_chat_id,
+    chat_id=None,
     rich_message=InputRichMessage(html="<p>Private result.</p>"),
     ephemeral_message_parameters=EphemeralMessageParameters(
-        receiver_user_id=user_id,
-        callback_query_id=callback_query_id,
+        callback_query_id=query.id,
     ),
+)
+await query.answer()  # still required
+```
+
+Targeted delivery to a known user keeps both fields (`chat_id=group_chat_id`, `receiver_user_id=user_id`); if both are set, `receiver_user_id` must be the user who pressed the button. The same pattern applies to the other 13 send methods listed in `references/ephemeral-messages.md`. Do not place `login_url` rich buttons in an ephemeral message.
+
+## Bot settings and BotFullInfo (Bot API 10.5)
+
+`getMe` returns `BotFullInfo`, not `User`. Annotate accordingly; `BotFullInfo` has `full_name`, `url`, `mention_html()`, `mention_markdown()`, `active_usernames`, `inline_query_placeholder`, `needs_inline_query_location`, `has_topic_sidebar` — and no `last_name` or other `User` fields. It still cannot verify the bot owner's Premium status.
+
+```python
+from aiogram.types import BotFullInfo
+
+me: BotFullInfo = await bot.get_me()   # Bot.me() returns the cached BotFullInfo
+usernames = await bot.usernames()      # username + active_usernames, no getChat call
+
+# Settings not specified remain unchanged. Operator-only: never expose
+# set_my_settings to untrusted input.
+await bot.set_my_settings(
+    supports_inline_queries=True,
+    inline_query_placeholder="Search…",
+    has_topic_sidebar=True,
+    callback_query_mode="auto",  # "default" | "auto" | "inline"
 )
 ```
 
-Use only where the Telegram method/chat contract supports ephemeral delivery. Do not place `login_url` rich buttons in an ephemeral message.
+## Callback edit routing
+
+With `callback_query_mode="inline"` (or `"auto"` on an inaccessible message), `CallbackQuery` carries `inline_message_id` instead of `message`. Edit-in-place handlers must branch; never assume `query.message` exists, and never delete-and-resend because the message object is absent:
+
+```python
+from aiogram.types import CallbackQuery, InputRichMessage, Message
+
+async def refresh(query: CallbackQuery, bot: Bot) -> None:
+    await query.answer()
+    rich = InputRichMessage(html="<p><b>Updated</b></p>")
+    if query.inline_message_id:
+        await bot.edit_message_text(inline_message_id=query.inline_message_id, rich_message=rich)
+    elif isinstance(query.message, Message):
+        await bot.edit_message_text(
+            chat_id=query.message.chat.id,
+            message_id=query.message.message_id,
+            rich_message=rich,
+        )
+```
+
+`edit_message_caption`, `edit_message_reply_markup`, and `edit_message_widget_data` accept `inline_message_id` the same way. Direct upload of new files is not supported when editing an inline message; reuse a `file_id` or URL.
+
+## HTML widgets
+
+Native methods: `bot.send_widget`, `bot.send_shared_widget`, `bot.answer_widget_query`, `bot.edit_message_widget_data`, `bot.edit_shared_widget_data`; updates arrive on `router.widget_query` / `router.shared_widget_query` (add `widget_query` and `shared_widget_query` to `allowed_updates` if you list them explicitly). Widget HTML is immutable — there is no edit-widget method; only data, caption, and keyboard change. In production widgets go only to private chats, are always protected content, and can't be copied; verify availability with a canary bot before promising them. Answer widget queries within 15 seconds (`WidgetQuery.answer()` / `SharedWidgetQuery.answer()` shortcuts exist). Full contract: `references/html-widgets.md`.
 
 ## Safe HTML composition
 
@@ -243,7 +293,7 @@ Prefer rendering from a structured application model rather than concatenating d
 
 ## Rate-limit handling
 
-aiogram 3.31.0 exposes `aiogram.exceptions.TelegramRetryAfter`; its `retry_after` attribute carries the retry delay supplied by Telegram. Catch it at the boundary where you can safely retry/coalesce the operation rather than sleeping blindly inside every handler.
+aiogram exposes `aiogram.exceptions.TelegramRetryAfter`; its `retry_after` attribute carries the retry delay supplied by Telegram. Catch it at the boundary where you can safely retry/coalesce the operation rather than sleeping blindly inside every handler.
 
 Do not hard-code a belief that draft updates every 300 ms can never be throttled.
 
@@ -276,10 +326,12 @@ Only trigger a fallback intentionally. An arbitrary `TelegramBadRequest` can ind
 
 When upgrading aiogram:
 
-1. read its changelog;
+1. read its changelog (3.32: Bot API 10.4, Python 3.11 floor, nested-rich validation hang fixed; 3.33: security release; 3.34: Bot API 10.5);
 2. verify the supported Telegram Bot API version;
 3. run the repository validator;
-4. type-check application code;
+4. type-check application code (watch `BotFullInfo` annotations);
 5. run a Telegram canary.
+
+Offline canary option: `aiogram.test` (extra `aiogram[test]`, added in 3.33.0) is an **experimental** stateful fake Telegram with `Blueprint` and actors (`user.send`, `user.click`); it models rich and ephemeral messages. Its API is provisional and may change incompatibly in minor releases — pin the exact version and label it experimental in your project.
 
 If the installed aiogram version predates native rich messages, prefer upgrading. Keep any raw/custom method compatibility shim isolated and explicitly version-gated rather than making it the normal path.

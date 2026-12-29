@@ -113,7 +113,7 @@ Operational rules:
 - Certain business messages not sent by the bot and without an inline keyboard can only be edited within 48 hours.
 - If Telegram rejects the edit because the target is no longer editable or the requested type transition is unsupported, perform an explicit replacement flow and update any stored `message_id` atomically.
 
-History note: Bot API 7.11 (2024-10-31) explicitly added text-to-media replacement via `editMessageMedia`. Current Bot API 10.3 also documents rich-message-to-media replacement.
+History note: Bot API 7.11 (2024-10-31) explicitly added text-to-media replacement via `editMessageMedia`. The current Bot API also documents rich-message-to-media replacement.
 
 ## Telegram media identifiers
 

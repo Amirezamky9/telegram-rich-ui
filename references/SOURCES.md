@@ -11,13 +11,13 @@
 
 ## Verified snapshot
 
-Last reviewed: **2026-09-22**.
+Last reviewed: **2026-12-29**.
 
 | Component | Reviewed version/state |
 | --- | --- |
-| Telegram Bot API | 10.3, released 2026-08-24 |
-| aiogram | 3.31.0 |
-| grammY | 1.46.0 |
+| Telegram Bot API | 10.5, released 2026-11-22 (10.4 widgets 2026-11-09) |
+| aiogram | 3.34.0 |
+| grammY | 1.48.1 |
 | Cloudflare runtime pattern | grammY Cloudflare Workers Node.js documentation |
 
 Always re-check these versions before updating version-sensitive examples.
@@ -29,6 +29,8 @@ Telegram official documentation is authoritative for the API contract:
 - Bot API: https://core.telegram.org/bots/api
 - Bot API changelog: https://core.telegram.org/bots/api-changelog
 - Bots features overview: https://core.telegram.org/bots/features
+- HTML Widgets guide: https://core.telegram.org/bots/widgets
+- Mini Apps: https://core.telegram.org/bots/webapps
 
 For rich messages, verify the live sections for:
 
@@ -56,7 +58,7 @@ Do not promote an observed client rendering detail to API contract unless Telegr
 
 ### Message editing history relevant to UI
 
-- Telegram's current Bot API 10.3 contract documents `editMessageMedia` for editing animation, audio, document, live photo, photo, or video messages and for replacing a text or rich message with media.
+- Telegram's current Bot API contract documents `editMessageMedia` for editing animation, audio, document, live photo, photo, or video messages and for replacing a text or rich message with media.
 - The Bot API 7.11 changelog (2024-10-31) explicitly added the ability to add media to existing text messages through `editMessageMedia`; do not treat text-to-media editing as a new 10.3 feature.
 - The current contract keeps album-type restrictions, forbids new file upload when editing inline messages, and documents a 48-hour limit for certain business messages not sent by the bot.
 
@@ -72,7 +74,7 @@ Do not promote an observed client rendering detail to API contract unless Telegr
 - Changelog: https://docs.aiogram.dev/en/latest/changelog.html
 - PyPI: https://pypi.org/project/aiogram/
 
-The reviewed baseline is aiogram 3.31.0. Avoid aiogram 3.29.0: its changelog records a severe nested rich-block validation slowdown that was fixed in 3.29.1.
+The reviewed baseline is aiogram 3.34.0 (Bot API 10.5). Do not pin aiogram 3.31.0 or older: 3.33.0 fixed bot-token leakage in network/download errors and other security issues, and 3.32.0 fixed an exponential nested rich-text validation hang. Python floor is 3.11.
 
 ### grammY
 
@@ -82,7 +84,7 @@ The reviewed baseline is aiogram 3.31.0. Avoid aiogram 3.29.0: its changelog rec
 - Cloudflare Workers Node.js: https://grammy.dev/hosting/cloudflare-workers-nodejs
 - npm: https://www.npmjs.com/package/grammy
 
-The reviewed baseline is grammY 1.46.0.
+The reviewed baseline is grammY 1.48.1 (Bot API 10.5; 1.47 added 10.4). `botInfo` is typed `BotFullInfo`.
 
 ## GitHub implementation sources
 
@@ -134,8 +136,8 @@ Never encode human-readable Telegram error `description` text as a stable progra
 ## Premium emoji registry sources
 
 - Telegram Bot API custom emoji / Sticker metadata: authoritative runtime source for fallback `Sticker.emoji`, `custom_emoji_id`, `set_name`, and `needs_repainting`.
-- `Zulut30/premium-telegram-emoji` snapshot `348ed01f497bab811c7f835c25b88aefa181fb78`: semantic keys, IDs, fallbacks, and pack references. The registry synthesizes its own descriptions instead of copying source prose.
-- `uuigww/telegram_emoji_for_llm` snapshot `4e7043daf55a123fd37c5162e294d6ed01c92b74` (MIT): broad Unicode-to-custom-emoji mapping.
+- `Zulut30/premium-telegram-emoji` snapshot `348ed01f497bab811c7f835c25b88aefa181fb78` (upstream moved to `294d22cc` by 2026-10-03, claiming 7,092 IDs; registry refresh is a separate enrichment phase, never a bulk copy): semantic keys, IDs, fallbacks, and pack references. The registry synthesizes its own descriptions instead of copying source prose.
+- `uuigww/telegram_emoji_for_llm` snapshot `4e7043daf55a123fd37c5162e294d6ed01c92b74` (MIT): broad Unicode-to-custom-emoji mapping. **Upstream repository is gone (404, checked 2026-12-29)**; the recorded snapshot mapping remains usable, with no refresh path.
 - Public Telegram indexes were used to discover/index Iranian custom-emoji packs, including `iranNewz`, `Emojiran`, and `Iranianflaghistory`. Raw regional IDs without Bot API fallback metadata remain non-selectable.
 - `ehub.tg` is documented as an optional discovery/search surface, but was not bulk-imported because this review did not consume a stable bulk export.
 

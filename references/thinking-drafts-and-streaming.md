@@ -150,7 +150,7 @@ Make cancellation idempotent; duplicate/retried updates must not corrupt unrelat
 
 ## aiogram pattern
 
-aiogram 3.31.0 exposes native draft support:
+aiogram 3.34.0 exposes native draft support:
 
 ```python
 from aiogram.types import InputRichMessage
@@ -175,7 +175,7 @@ Use the typed `stopped_message_generation` update exposed by the current aiogram
 
 ## grammY pattern
 
-grammY 1.46.0 exposes native Bot API methods:
+grammY 1.48.1 exposes native Bot API methods:
 
 ```ts
 await ctx.api.sendRichMessageDraft(ctx.chat.id, draftId, {

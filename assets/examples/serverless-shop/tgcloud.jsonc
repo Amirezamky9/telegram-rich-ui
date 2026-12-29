@@ -1,0 +1,4 @@
+{
+  // Pattern demo: link YOUR OWN bot with `npx tgcloud login` first.
+  "static": { "source": "dist" }
+}

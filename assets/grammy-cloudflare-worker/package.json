@@ -8,10 +8,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "grammy": "1.46.0"
+    "grammy": "1.48.1"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "wrangler": "4.135.0"
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
   }
 }

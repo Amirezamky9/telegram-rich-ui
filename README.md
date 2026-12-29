@@ -1,16 +1,16 @@
 # Telegram Rich UI
 
-A source-grounded agent skill and implementation reference for Telegram Bot API 10.3 rich messages.
+A source-grounded agent skill and implementation reference for Telegram Bot API 10.5 rich messages, HTML widgets, bot settings, and Mini Apps.
 
 The repository is designed for both humans and coding agents. `SKILL.md` is intentionally a small control plane; detailed API contracts live under `references/`, deterministic checks live under `scripts/`, and runnable starters live under `assets/`.
 
 ## Verified compatibility snapshot
 
-Verified on 2026-09-21 against:
+Verified on 2026-12-29 against:
 
-- Telegram Bot API 10.3 (2026-08-24)
-- aiogram 3.31.0
-- grammY 1.46.0
+- Telegram Bot API 10.5 (2026-11-22), including 10.4 HTML widgets
+- aiogram 3.34.0
+- grammY 1.48.1
 - Cloudflare Workers webhook deployment model documented by grammY
 
 See `references/SOURCES.md` for provenance and freshness rules.
@@ -25,11 +25,14 @@ See `references/SOURCES.md` for provenance and freshness rules.
 - edit-in-place media/card updates with `editMessageMedia`, `editMessageCaption`, and `editMessageReplyMarkup`
 - custom emoji and AIActions guidance
 - deduplicated Premium Emoji Registry with semantic/Persian search, curated UI palettes, CSV export, and Bot API pack import/enrichment
-- ephemeral messages
+- ephemeral messages, including callback-query replies without `receiver_user_id`
+- HTML widgets (`sendWidget` family) with production limits and edit-in-place state
+- bot settings (`setMySettings`), `callback_query_mode` edit routing, `BotFullInfo`, owner invite links, private-chat topics
+- Mini Apps on Telegram Serverless with initData validation, plus sanitized serverless registration/shop demos under `assets/examples/`
 - `sendMessageDraft` and `sendRichMessageDraft`
 - stop-generation handling via `stopped_message_generation`
-- aiogram 3.31+ native APIs
-- grammY 1.46+ native APIs
+- aiogram 3.34+ native APIs
+- grammY 1.48+ native APIs
 - Cloudflare Workers webhook deployment
 - polished UI/RTL/Mini App handoff patterns
 - deterministic schema/integrity checks and safe legacy fallback
@@ -55,6 +58,9 @@ See `references/SOURCES.md` for provenance and freshness rules.
 │   ├── premium-emoji-registry.md
 │   ├── thinking-drafts-and-streaming.md
 │   ├── ephemeral-messages.md
+│   ├── html-widgets.md
+│   ├── bot-settings-and-callbacks.md
+│   ├── miniapp-serverless.md
 │   ├── aiogram-python-recipes.md
 │   ├── grammy-cloudflare-recipes.md
 │   ├── compatibility-and-fallbacks.md
@@ -67,11 +73,15 @@ See `references/SOURCES.md` for provenance and freshness rules.
 ├── assets/
 │   ├── aiogram-starter/
 │   ├── grammy-cloudflare-worker/
+│   ├── examples/          # sanitized serverless registration + shop demos
+│   ├── emoji-catalog/
 │   └── templates/
 └── tests/fixtures/
 ```
 
 ## Fast start: aiogram
+
+Requires Python 3.11 or newer (aiogram 3.34 floor).
 
 ```bash
 cd assets/aiogram-starter

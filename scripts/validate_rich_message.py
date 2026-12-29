@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conservative structural preflight for Telegram Bot API rich-message JSON.
 
-This validator intentionally checks a high-value subset of Bot API 10.3. It is
+This validator intentionally checks a high-value subset of Bot API 10.5. It is
 not a replacement for Telegram's server-side validation or framework models.
 It is designed to catch common generated-code regressions before an API call.
 """
@@ -120,6 +120,19 @@ def _validate_block(block: Any, path: str, depth: int, counter: list[int], error
             # Telegram's 500-block limit explicitly counts table rows.
             counter[0] += len(cells)
             _validate_table_grid(cells, path, errors)
+
+    if kind == "expandable_blockquote":
+        # Bot API 10.5: InputRichBlockExpandableBlockQuotation replaced the
+        # legacy `text` field with nested `blocks`.
+        if "text" in block:
+            errors.append(f"{path}: expandable_blockquote uses blocks, not text (Bot API 10.5)")
+        nested_blocks = block.get("blocks")
+        if not isinstance(nested_blocks, list) or not nested_blocks:
+            errors.append(f"{path}.blocks must be a non-empty list")
+
+    for key in ("text", "summary", "credit", "caption"):
+        if key in block:
+            _validate_rich_text(block[key], f"{path}.{key}", errors)
 
     if kind == "buttons":
         buttons = block.get("buttons")
@@ -241,6 +254,30 @@ def _validate_button(button: Any, path: str, errors: list[str]) -> None:
         errors.append(f"{path}.style is invalid")
     if style == "link" and action != "callback_data":
         errors.append(f"{path}: style=link is only valid for callback_data")
+
+
+def _validate_rich_text(value: Any, path: str, errors: list[str]) -> None:
+    """Check address-bearing rich-text types without inventing a full schema."""
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            _validate_rich_text(item, f"{path}[{i}]", errors)
+        return
+    if not isinstance(value, dict):
+        return
+    kind = value.get("type")
+    if kind == "ton_address":
+        # RichTextTonAddress (Bot API 10.4): text + address.
+        if not isinstance(value.get("address"), str) or not value["address"]:
+            errors.append(f"{path}.address must be a non-empty string for ton_address")
+        if "text" not in value:
+            errors.append(f"{path}.text is required for ton_address")
+    if kind == "bank_card_number":
+        if not isinstance(value.get("bank_card_number"), str) or not value["bank_card_number"]:
+            errors.append(f"{path}.bank_card_number must be a non-empty string")
+        if "text" not in value:
+            errors.append(f"{path}.text is required for bank_card_number")
+    if "text" in value:
+        _validate_rich_text(value["text"], f"{path}.text", errors)
 
 
 def _rich_text_chars(value: Any) -> int:
