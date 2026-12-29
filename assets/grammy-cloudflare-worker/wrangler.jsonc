@@ -2,5 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "telegram-rich-ui-demo",
   "main": "src/index.ts",
+  // Pins justified in references/grammy-cloudflare-recipes.md (grammY 1.48.1 = Bot API 10.5;
+  // wrangler 4.177.0 includes the miniflare ws DoS fix chain; typescript 7.1.2 in-major).
   "compatibility_date": "2026-09-21"
 }

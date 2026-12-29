@@ -8,7 +8,7 @@ from html import escape
 from aiogram import Bot, Dispatcher, Router
 from aiogram.enums import ChatType
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InputRichMessage, Message
+from aiogram.types import BotFullInfo, CallbackQuery, InputRichMessage, Message
 
 router = Router()
 
@@ -68,10 +68,20 @@ async def stream(message: Message, bot: Bot) -> None:
 
 
 @router.callback_query(lambda q: q.data == "demo:refresh")
-async def refresh_callback(query: CallbackQuery) -> None:
+async def refresh_callback(query: CallbackQuery, bot: Bot) -> None:
+    # Edit in place: same message, never delete-and-resend. With
+    # callback_query_mode="inline" (Bot API 10.5) the callback carries
+    # inline_message_id instead of message; route both forms.
     await query.answer("Refreshed")
-    if isinstance(query.message, Message):
-        await query.message.answer("The callback was handled.")
+    rich = InputRichMessage(html="<p><b>Refreshed.</b> Same message, edited in place.</p>")
+    if query.inline_message_id:
+        await bot.edit_message_text(inline_message_id=query.inline_message_id, rich_message=rich)
+    elif isinstance(query.message, Message):
+        await bot.edit_message_text(
+            chat_id=query.message.chat.id,
+            message_id=query.message.message_id,
+            rich_message=rich,
+        )
 
 
 async def main() -> None:
@@ -79,6 +89,9 @@ async def main() -> None:
     if not token:
         raise RuntimeError("Set BOT_TOKEN in the environment")
     bot = Bot(token)
+    # Bot API 10.5: getMe returns BotFullInfo, not User (no last_name).
+    me: BotFullInfo = await bot.get_me()
+    print(f"Starting @{me.username} (active: {me.active_usernames})")
     dp = Dispatcher()
     dp.include_router(router)
     await dp.start_polling(bot)

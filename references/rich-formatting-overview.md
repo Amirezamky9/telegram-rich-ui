@@ -9,6 +9,7 @@
 - [Rich HTML](#rich-html)
 - [Rich Markdown](#rich-markdown)
 - [JSON blocks](#json-blocks)
+- [Rich quotes and address entities](#rich-quotes-and-address-entities)
 - [Editing](#editing)
 - [RTL and entity detection](#rtl-and-entity-detection)
 - [Date and time](#date-and-time)
@@ -17,7 +18,7 @@
 
 ## Source of truth
 
-This reference describes the Telegram Bot API 10.3 contract verified on 2026-09-21. If Telegram's live documentation changes, update this file and `SOURCES.md` before relying on old examples.
+This reference describes the Telegram Bot API 10.5 contract verified on 2026-12-29. If Telegram's live documentation changes, update this file and `SOURCES.md` before relying on old examples.
 
 ## Core methods
 
@@ -186,6 +187,24 @@ Example table:
 ```
 
 The exact `RichText` JSON representation may be richer than a plain string in generated framework types. Prefer framework-native model classes when producing typed block trees.
+
+Expandable block quotations (`type: "expandable_blockquote"`) carry `blocks`
+(an array of blocks) plus optional `credit` since Bot API 10.5. The legacy
+`text` field was replaced; validators must reject it. Pull quotations still
+use `text`. The HTML form is unchanged: `<blockquote expandable>`.
+
+## Rich quotes and address entities
+
+- Quotes chosen from a rich message arrive as `TextQuote.rich_texts`
+  (restricted rich types only; `text` may be empty). Reply with a quote via
+  `ReplyParameters.quote_rich_texts`: at most 32 quoted texts, 1024
+  characters total, formatting and nesting preserved from the received
+  message. Buttons, anchors, and dividers cannot be quoted.
+- `RichTextTonAddress` (`type: "ton_address"`, `text`, `address`) and the
+  `ton_address` message entity mark TON blockchain addresses.
+- `RichTextBankCardNumber` and the `bank_card_number` message entity mark
+  bank card numbers. Never display, log, or store a user's bank card
+  number; treat detection as sensitive data handling, not UI content.
 
 ## Editing
 

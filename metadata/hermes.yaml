@@ -1,5 +1,5 @@
 name: telegram-rich-ui
-version: 1.3.0
+version: 2.0.0
 author: Coding Supervisor
 license: MIT
 platforms:
@@ -8,8 +8,11 @@ platforms:
   - windows
 tags:
   - telegram
-  - bot-api-10-3
+  - bot-api-10-5
   - rich-messages
+  - html-widgets
+  - mini-apps
+  - serverless
   - aiogram
   - grammy
   - cloudflare-workers

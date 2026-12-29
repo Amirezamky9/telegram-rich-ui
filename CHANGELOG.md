@@ -1,5 +1,46 @@
 # Changelog
 
+## 2.0.0 - 2026-12-29
+
+Bot API 10.5 upgrade (10.4 + 10.5), audited against official Telegram
+documentation, aiogram 3.34.0, grammY 1.48.1, and TeleRich as a secondary
+source.
+
+Breaking guidance changes:
+
+- Expandable block quotations carry `blocks`, not `text`; the validator
+  rejects the legacy field.
+- `getMe` returns `BotFullInfo`; getMe-only fields were removed from `User`.
+- Callback handlers must handle `inline_message_id` without `message`
+  (`callback_query_mode`); edit-in-place routing covers both shapes.
+- Ephemeral `receiver_user_id`/`chat_id` are optional for callback replies.
+- aiogram baseline is 3.34.0 (3.31 pin was unsafe after 3.33 security
+  fixes); Python floor 3.11. grammY baseline is 1.48.1.
+
+Added:
+
+- HTML Widgets reference: methods, state model, sandbox/profile limits,
+  production availability, edit-in-place state, wallet-query duties.
+- Bot settings and callbacks reference: `setMySettings`, `BotFullInfo`,
+  owner invite links, private-chat topics, chat share themes.
+- Mini Apps and Telegram Serverless reference: launch surfaces, Serverless
+  endpoints, initData validation, origin protection.
+- Sanitized serverless demos under `assets/examples/`
+  (registration and shop) with sample data and offline tests.
+- Rich quotes (`quote_rich_texts`), `RichTextTonAddress`, and
+  `ton_address`/`bank_card_number` entity guidance with a bank-card safety
+  rule.
+- UI surface decision matrix: rich message vs widget vs Mini App vs
+  ephemeral.
+- Owner rules as hard rules with validator guards: button press edits the
+  same message, no fake data in live products, admin-only statistics,
+  idempotent repeated taps.
+
+Out of scope, named explicitly: unique-gift lookup/deletion, TON wallet
+card/NFT internals (including the `AreaPosition` rename), verification
+custom descriptions, secondary-username suffixes. Premium emoji registry
+refresh from the moved upstream is a separate enrichment phase.
+
 ## 1.4.0 - 2026-09-22
 
 - Added an explicit edit-in-place-first policy for Telegram bot UI screens.

@@ -30,6 +30,12 @@ REQUIRED = [
     "references/compatibility-and-fallbacks.md",
     "references/ui-design-patterns.md",
     "references/premium-emoji-registry.md",
+    "references/html-widgets.md",
+    "references/bot-settings-and-callbacks.md",
+    "references/miniapp-serverless.md",
+    "assets/examples/README.md",
+    "assets/examples/serverless-registration/README.md",
+    "assets/examples/serverless-shop/README.md",
     "scripts/validate_rich_message.py",
     "scripts/legacy_fallback.py",
     "scripts/thinking_draft_demo.py",
@@ -113,7 +119,7 @@ def check_regressions(errors: list[str]) -> None:
 
 def check_edit_in_place_contract(errors: list[str]) -> None:
     required = {
-        "SKILL.md": ("editMessageMedia", "editMessageCaption", "editMessageReplyMarkup", "delete-and-resend"),
+        "SKILL.md": ("editMessageMedia", "editMessageCaption", "editMessageReplyMarkup", "delete-and-resend", "Edit-in-place is a hard rule", "same `message_id`", "inline_message_id", "No fake or test data in a live product"),
         "references/slideshow-and-media.md": ("Editing existing messages in place", "editMessageMedia", "editMessageCaption", "editMessageReplyMarkup"),
         "references/aiogram-python-recipes.md": ("edit_message_media", "edit_message_caption", "edit_message_reply_markup"),
         "references/grammy-cloudflare-recipes.md": ("editMessageMedia", "editMessageCaption", "editMessageReplyMarkup"),
@@ -158,6 +164,8 @@ def check_fixtures(errors: list[str]) -> None:
     valid = ROOT / "tests/fixtures/valid-table.json"
     valid_rowspan = ROOT / "tests/fixtures/valid-table-rowspan.json"
     invalid = ROOT / "tests/fixtures/invalid-table-rows.json"
+    valid_expandable = ROOT / "tests/fixtures/valid-expandable-blocks.json"
+    invalid_expandable = ROOT / "tests/fixtures/invalid-expandable-text.json"
     if valid.exists():
         proc = subprocess.run([sys.executable, str(validator), str(valid)], capture_output=True, text=True)
         if proc.returncode != 0:
@@ -170,6 +178,14 @@ def check_fixtures(errors: list[str]) -> None:
         proc = subprocess.run([sys.executable, str(validator), str(invalid)], capture_output=True, text=True)
         if proc.returncode == 0:
             fail(errors, "invalid rows fixture unexpectedly passed")
+    if valid_expandable.exists():
+        proc = subprocess.run([sys.executable, str(validator), str(valid_expandable)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            fail(errors, f"valid expandable-blocks fixture failed: {proc.stdout}{proc.stderr}")
+    if invalid_expandable.exists():
+        proc = subprocess.run([sys.executable, str(validator), str(invalid_expandable)], capture_output=True, text=True)
+        if proc.returncode == 0:
+            fail(errors, "invalid expandable text fixture unexpectedly passed")
 
 
 def check_emoji_catalog(errors: list[str]) -> None:

@@ -1,0 +1,18 @@
+{
+  "blocks": [
+    {
+      "type": "expandable_blockquote",
+      "blocks": [
+        {"type": "paragraph", "text": "Nested detail that expands in place."},
+        {
+          "type": "paragraph",
+          "text": [
+            "Wallet: ",
+            {"type": "ton_address", "text": "UQExampleTonAddress", "address": "UQExampleTonAddress"}
+          ]
+        }
+      ],
+      "credit": "Source note"
+    }
+  ]
+}

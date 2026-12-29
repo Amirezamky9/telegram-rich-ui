@@ -39,7 +39,7 @@ Validate this before sending dynamic button arrays.
 
 ## Actions
 
-A `RichMessageButton` contains text/style plus exactly one action. Telegram Bot API 10.3 documents these rich-button actions:
+A `RichMessageButton` contains text/style plus exactly one action. Telegram Bot API documents these rich-button actions:
 
 | Action | Main data |
 | --- | --- |
@@ -80,7 +80,7 @@ A rich `web_app` button is available for private chats. Telegram also documents 
 
 ### Login URL
 
-Use HTTPS. The bot/domain must be configured as required by Telegram login rules. Telegram Bot API 10.3 states that `login_url` is not supported for ephemeral messages.
+Use HTTPS. The bot/domain must be configured as required by Telegram login rules. Telegram Bot API states that `login_url` is not supported for ephemeral messages.
 
 Do not substitute a regular `url` action when an authenticated Login URL flow is required.
 

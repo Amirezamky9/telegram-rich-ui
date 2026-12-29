@@ -37,8 +37,8 @@ If legacy behavior matters, generate a fallback yourself and test it.
 
 Reviewed baseline:
 
-- aiogram 3.31.0 has native `SendRichMessage`, `SendRichMessageDraft`, `InputRichMessage`, and rich block types.
-- grammY 1.46.0 has native `sendRichMessage`, `sendRichMessageDraft`, `sendMessageDraft`, and current Telegram types.
+- aiogram 3.34.0 has native `SendRichMessage`, `SendRichMessageDraft`, `InputRichMessage`, and rich block types.
+- grammY 1.48.1 has native `sendRichMessage`, `sendRichMessageDraft`, `sendMessageDraft`, and current Telegram types.
 
 Therefore:
 

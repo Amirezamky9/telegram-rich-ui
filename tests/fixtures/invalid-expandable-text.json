@@ -1,0 +1,8 @@
+{
+  "blocks": [
+    {
+      "type": "expandable_blockquote",
+      "text": "Legacy pre-10.5 shape; text was replaced by blocks in Bot API 10.5."
+    }
+  ]
+}

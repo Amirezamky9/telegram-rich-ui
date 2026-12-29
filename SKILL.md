@@ -1,6 +1,6 @@
 ---
 name: telegram-rich-ui
-description: Build, review, migrate, or troubleshoot Telegram Bot API 10.3 rich-message interfaces, including premium/custom emoji discovery and selection, rich HTML/Markdown/blocks, tables, buttons, media, RTL, ephemeral messages, AI draft streaming, aiogram 3.31+, and grammY 1.46+ on Cloudflare Workers. Use when an agent must design polished Telegram bot UI, find verified custom emoji IDs and fallbacks for text or button icons, generate correct Bot API payloads, validate schemas or limits, implement stop-aware streaming, or produce reliable fallbacks without inventing unsupported Telegram behavior.
+description: Build, review, migrate, or troubleshoot Telegram Bot API 10.5 rich-message interfaces, including premium/custom emoji discovery and selection, rich HTML/Markdown/blocks, tables, buttons, media, RTL, ephemeral messages, HTML widgets, bot settings and callback routing, Mini Apps on Telegram Serverless, AI draft streaming, aiogram 3.34+, and grammY 1.48+ on Cloudflare Workers. Use when an agent must design polished Telegram bot UI, find verified custom emoji IDs and fallbacks for text or button icons, generate correct Bot API payloads, validate schemas or limits, implement stop-aware streaming, or produce reliable fallbacks without inventing unsupported Telegram behavior.
 ---
 
 # Telegram Rich UI
@@ -9,7 +9,7 @@ Use this skill as a control plane. Load only the reference files needed for the 
 
 ## Required workflow
 
-1. Identify the task: message design, tables, buttons, media, streaming, ephemeral delivery, aiogram, grammY/Cloudflare, migration, or debugging.
+1. Identify the task: message design, tables, buttons, media, streaming, ephemeral delivery, HTML widgets, bot settings/callbacks, Mini App/Serverless, aiogram, grammY/Cloudflare, migration, or debugging.
 2. Read `references/SOURCES.md` before making version-sensitive claims.
 3. Read `references/rich-formatting-overview.md` for the core message contract.
 4. Read only the feature references that match the task.
@@ -25,7 +25,12 @@ Use this skill as a control plane. Load only the reference files needed for the 
 
 - Use `sendRichMessage` to persist a rich message.
 - Edit a persistent rich message with `editMessageText` and its `rich_message` parameter. There is no Telegram method named `editRichMessageText`.
-- Prefer editing an existing bot UI message in place over delete-and-resend whenever Telegram documents a supported edit path. Preserve the existing `message_id` and chat position.
+- **Edit-in-place is a hard rule, not a preference.** A button press with no user text must edit the bot's existing message in place, preserving the same `message_id` and chat position. Never answer a callback/button navigation with a new message. New messages are only for replies to user text/commands, notifications, and file delivery.
+- Route the edit by what changed: text/rich content to `editMessageText`, media to `editMessageMedia`, caption-only to `editMessageCaption`, keyboard-only to `editMessageReplyMarkup`. Delete-and-resend only when Telegram documents no edit path for that transition or the message is no longer editable; document the reason in code and rebind stored message state.
+- A callback may carry `inline_message_id` instead of `message` (Bot API 10.5 `callback_query_mode`). Handle both shapes: edit through `inline_message_id` when that is what the callback carries; never assume `callback.message` exists.
+- Treat "message is not modified" as success, not as a reason to send a new message.
+- No fake or test data in a live product. Sample data belongs in demos/fixtures and must be labelled as sample. Personal feedback and statistics surfaces are admin-only.
+- Make repeated taps safe: state-changing callback and Mini App actions must be idempotent or atomically guarded, so a double tap cannot double-book, double-charge, or double-send.
 - Use `editMessageMedia` to replace animation, audio, document, live photo, photo, or video content, and to replace a text or rich message with media. Do not delete and resend a photo/video card merely because its visual changes.
 - Use `editMessageCaption` when only the caption changes, and `editMessageReplyMarkup` when only the inline keyboard changes.
 - `editMessageMedia` can carry the new caption inside the `InputMedia` object and a new inline keyboard through `reply_markup`; prefer one in-place transition when both belong to the same UI update.
@@ -45,7 +50,12 @@ Use this skill as a control plane. Load only the reference files needed for the 
 - `sendRichMessageDraft` targets a private chat, requires a non-zero `draft_id`, provides a temporary 30-second preview, and must be finalized with `sendRichMessage` when persistence is required.
 - Draft rich messages do not support direct upload of new files or explicit upload by URL.
 - Never promise a fixed draft update interval that prevents 429 responses. Back off on Telegram errors and follow `retry_after` when provided.
-- Do not claim `getMe` can verify the human bot owner's Premium status. It returns bot identity/capability data, not the owner's subscription state.
+- Do not claim `getMe` can verify the human bot owner's Premium status. Since Bot API 10.5 it returns `BotFullInfo`, which has no `is_premium`; it returns bot identity/capability data, not the owner's subscription state.
+- Expandable block quotations carry `blocks`, not `text` (Bot API 10.5). Reject the legacy `text` field on `expandable_blockquote` JSON blocks.
+- Ephemeral replies to callback queries do not require `receiver_user_id` or `chat_id` (Bot API 10.4); use them for per-user detail that must not overwrite the shared message, not as a substitute for edit-in-place navigation.
+- HTML widgets are fixed code plus bot-written state: in production they work only in the private chat with the bot, are automatically protected, and cannot be forwarded or copied. Change state with `editMessageWidgetData`/`editSharedWidgetData`, never by resending. Always send a caption.
+- `setMySettings` is operator configuration: gate it behind bot-owner authorization and log changes. Verify its parameter names against the official reference, not third-party changelogs.
+- Never display, log, or store a user's bank card number. A detected `bank_card_number` entity or `RichTextBankCardNumber` is sensitive data, not UI content.
 
 ## Format selection
 
@@ -70,6 +80,9 @@ Do not assume old clients will transform every rich construct in a specific way.
 | Premium emoji registry, semantic search, button icons, curated UI sets, Persian/Iranian packs | `references/premium-emoji-registry.md` |
 | Draft lifecycle, stop handling, finalization | `references/thinking-drafts-and-streaming.md` |
 | Ephemeral message parameters and edit/delete lifecycle | `references/ephemeral-messages.md` |
+| HTML widgets: methods, state, sandbox, production limits | `references/html-widgets.md` |
+| Bot settings, callback_query_mode, BotFullInfo, invites, topics | `references/bot-settings-and-callbacks.md` |
+| Mini Apps, Serverless endpoints, initData validation, demos | `references/miniapp-serverless.md` |
 | Python implementation | `references/aiogram-python-recipes.md` |
 | TypeScript + Cloudflare Workers implementation | `references/grammy-cloudflare-recipes.md` |
 | Fallback and compatibility policy | `references/compatibility-and-fallbacks.md` |
@@ -87,10 +100,11 @@ Do not assume old clients will transform every rich construct in a specific way.
 
 ## Reusable assets
 
-- `assets/aiogram-starter/`: minimal aiogram 3.31+ starter.
-- `assets/grammy-cloudflare-worker/`: Cloudflare Workers + grammY starter with webhook secret validation.
+- `assets/aiogram-starter/`: minimal aiogram 3.34+ starter.
+- `assets/grammy-cloudflare-worker/`: Cloudflare Workers + grammY 1.48+ starter with webhook secret validation.
 - `assets/emoji-catalog/`: deduplicated JSON/CSV custom-emoji registry, curated UI sets, Iranian/Persian pack inventory, and source provenance.
 - `assets/templates/`: rich HTML examples, including a Persian RTL dashboard, suitable for adaptation after placeholder escaping.
+- `assets/examples/serverless-registration/` and `assets/examples/serverless-shop/`: sanitized serverless + Mini App pattern demos with sample data and offline tests.
 
 ## Deterministic helpers
 
@@ -126,6 +140,8 @@ Before returning production code or committing changes:
 - Confirm table width and button-row limits.
 - Confirm private-chat restrictions for drafts and `web_app` buttons.
 - Confirm stop-generation events cancel upstream work and that `keep_on_stop` is not mistaken for permanent persistence.
+- Confirm button navigation edits in place through both `message` and `inline_message_id` callback shapes, and widget state changes use the widget edit methods instead of resending.
+- Confirm no fake/test data, secrets, or personal data ship in live surfaces or demos.
 - Confirm untrusted data is escaped.
 - If the UI uses semantic/decorative icons, confirm the agent searched the Premium Emoji Registry first, used only selectable records, preserved the stored fallback, and kept the visual family coherent.
 - Confirm framework-native methods are used when supported.

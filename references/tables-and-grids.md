@@ -15,7 +15,7 @@
 
 ## Official table contract
 
-Telegram Bot API 10.3 represents an outgoing structured table as `InputRichBlockTable` with:
+Telegram Bot API represents an outgoing structured table as `InputRichBlockTable` with:
 
 - `type`: always `table`
 - `cells`: two-dimensional array of `RichBlockTableCell`
